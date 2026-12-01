@@ -15,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbf6ef,#17110e);--ink:light-dark(#1f1714,#f3ebe4);--mut:light-dark(#6b5d55,#b9aaa0);--red:light-dark(#c4302b,#b8392e);--red2:light-dark(#9e221e,#8a2a22);--tk:light-dark(#fffdf8,#241b17);--line:light-dark(#e6d8ca,#3b2f29);--gold:light-dark(#d99511,#f0b43a);--goldbg:light-dark(#fff3d6,#3a2c12);--soft:light-dark(#f4ebe0,#211915)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Anuphan,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.mitr{font-family:Mitr,Anuphan,sans-serif;font-weight:500}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
@@ -61,9 +62,9 @@ h2{font-size:24px;margin:0 0 4px}
 .sched .d{font-family:Mitr,sans-serif;font-size:19px;white-space:nowrap}
 .sched .n{display:flex;flex-direction:column;gap:2px}
 .wait{color:var(--mut)}
-.people{list-style:none;margin:0;padding:0;columns:2;column-gap:20px}
-.people li{break-inside:avoid;display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
-.tag{flex:none;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.people{list-style:none;margin:0;padding:0;columns:250px 2;column-gap:20px}
+.people li{break-inside:avoid;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tag{flex:none;align-self:flex-start;line-height:1.6;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
 .tag.y{background:var(--red);color:#fff}.tag.f{background:var(--goldbg);color:var(--ink)}
 .admin{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
 .admin summary{cursor:pointer;font-family:Mitr,sans-serif;font-size:18px;min-height:44px;display:flex;align-items:center}
@@ -108,8 +109,9 @@ h2{font-size:24px;margin:0 0 4px}
   <details class="admin" id="admin" hidden>
     <summary>สำหรับผู้ดูแล</summary>
     <div class="row">
-      <button class="btn ghost" id="copy">คัดลอกผลทุกกลุ่ม</button>
+      <input id="key" type="password" placeholder="รหัสผู้ดูแล (ADMIN_KEY)" aria-label="รหัสผู้ดูแล" autocomplete="off" style="font:inherit;font-size:16px;min-height:52px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--tk);color:var(--ink);flex:1 1 220px">
       <button class="btn ghost" id="reset">ล้างผลสุ่มของกลุ่มนี้</button>
+      <button class="btn ghost" id="copy">คัดลอกผลทุกกลุ่ม</button>
     </div>
     <textarea id="out" readonly hidden aria-label="ผลการสุ่ม"></textarea>
   </details>
@@ -118,33 +120,40 @@ h2{font-size:24px;margin:0 0 4px}
 
 <script>
 {
-const clean=s=>s.replace(/\s+/g,' ').trim();
-const mk=a=>a.map(([f,l])=>clean(f+' '+l));
-const G={
- pi:{t:'PI',slots:2,names:mk([["นายนิธิรุจน์","เพ็ชร์สินเดชากุล"],["นางสาวธนภรณ์","พรหมมูล"],["นายรัชตาณ","จันทรตัน"],["นางสาวปณิษรา","จันทรวิมูล"],["นางสาวกาญจนา","เอี่ยมอักษร"],["นางสาวศิริกร","ธงชาย"]])},
- sup:{t:'Sup',slots:2,names:mk([["นายนิธิรุจน์","เพ็ชร์สินเดชากุล"],["นางภัค","ศัลยานุบาล"],["นางภัคนิษกาณฑ์","ประดิษฐสุวรรณ์"],["นายอนุกูล","บุญคง"],["นางวรรณี","จิ๋วปัญญา"],["นายภานุวัฒน์","เสงี่ยมจิตต์เกษม"],["นางสาวธนภรณ์","พรหมมูล"],["นางสาวกิติยาภรณ์","ธรรมาธร"],["นางสาวอุทัยพร","อัครานุภาพพงศ์"],["นายรัชตาณ","จันทรตัน"],["นางสาวปณิษรา","จันทรวิมูล"],["นางสาวสุธิดา","แก้วทา"]])},
- jit:{t:'JIT',slots:16,names:mk([["นางพิมพ์พิชชา","ขันตี"],["นางสาวณัฐธญา","วิไลวรรณ"],["นางสาวพนิดา","ประทุมวัน"],["นางสาวฐิติภัทร","จันเกษม"],["นางสาวศรัญญา","สุขอ่ำ"],["นายวัชรา","จันทร์กระจ่าง"],["นางสาวภาวิณีย์","บุญศรี"],["นางสาวภัศราภรณ์","ฤกษ์สุขสมบัติ"],["นายพงศธร","กันณะ"],["นางสาวกนกวรรณ","คติธรรมบัญชา"],["นางสาววศินี","โตสำราญ"],["นางสาวกุลชา","กุณาฝั้น"],["นางสาวนิชาภา","เสนามาตย์"],["นางสาวพรณิชา","ป้อมคำ"],["นายธณัฐ","ฝั้นชมภู"],["นายสุพัฒน์","คงฟัก"],["นางสาวมิ่งกมล","พาจันทร์ดี"],["นายพันศักดิ์","พาโทน"],["ว่าที่ร้อยตรีกิติคุณ","ไชยสาร"],["นางสาวหนึ่งฤทัย","ใจเมือง"],["นางสาวสุทธิดา","ชัยเรืองเดช"],["นางสาวจุฑามาศ","เจียมเจือจันทร์"],["นางสาวสโรชา","เพ็ญเขตกิจ"],["นางสาวนาถยา","สันทัด"],["นางสาวรัชภร","มั่นมานะเสรี"],["พ.อ.อ.พิษณุพล","ครองสุวรรณ์"],["นางสาวนภัสนันท์","ขันแก้ว"],["นางสาวบุษบง","แก้วดวงเล็ก"],["นายฤทธิเกียรติ","เตชะ"],["นางสาวณัฐกาญจน์","สุขขี"],["นายธวัชชัย","ปานสมบัติ"],["นางสาวสุภาพร","ยังมงคล"],["นางสาวกัณฐิกา","นิลแนม"]])}
-};
+/* ===== ตั้งค่า: วาง URL ของ Web app (Apps Script) ที่ได้จากการ Deploy ===== */
+const API_URL='https://script.google.com/macros/s/AKfycbyIg3cl_sL4lmSTW6ffF-CtU2VujlnNr__AmFIV-vBkXEd6ZDeOuSbvj_LqcVTzrhPbSw/exec';
+
+const G={pi:{t:'PI',slots:2,names:[]},sup:{t:'Sup',slots:2,names:[]},jit:{t:'JIT',slots:16,names:[]}};
 const KEYS=['pi','sup','jit'];
-const OV={};G.pi.names.forEach((n,i)=>{const j=G.sup.names.indexOf(n);if(j>=0)OV[n]={pi:i,sup:j}});
-const other=g=>g==='pi'?'sup':g==='sup'?'pi':null;
-const twin=(g,i)=>{const o=other(g);if(!o)return -1;const v=OV[G[g].names[i]];return v?v[o]:-1};
-const isAuto=r=>!!(r&&r.auto&&(r.src==='pi'||r.src==='sup')&&Number.isInteger(r.srcSlot));
 const FREE_MSG='ขอแสดงความยินดี ท่านไม่ได้อยู่เวร ในรอบนี้';
 const slotLabel=(g,k)=>g==='jit'?'Day '+(Math.floor(k/2)+1):(k===0?'Day 1 – Day 4':'Day 5 – Day 8');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const holder='tab-'+Math.floor(rnd()*1e9);
+const isAdmin=new URLSearchParams(location.search).has('admin');
+let OV={};
+const other=g=>g==='pi'?'sup':g==='sup'?'pi':null;
+const twin=(g,i)=>{const o=other(g);if(!o)return -1;const v=OV[G[g].names[i]];return v?v[o]:-1};
+const isAuto=r=>!!(r&&r.auto&&(r.src==='pi'||r.src==='sup')&&Number.isInteger(r.srcSlot));
 
-let cur='pi',db=null,uid=null,admin=false,canWrite=true,rows=[],busy=false,ready=false,spinT=null,resetArm=false;
+let token='';
+try{token=localStorage.getItem('rti-token')||'';if(!token){token='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('rti-token',token)}}catch(_){token=''}
+
+let cur='pi',rows=[],busy=false,ready=false,spinT=null,resetArm=false;
 try{const h=location.hash.slice(1);if(G[h])cur=h}catch(e){}
 
 const groupRows=g=>rows.filter(r=>r.g===g&&Number.isInteger(r.i)&&r.i>=0&&r.i<G[g].names.length);
 const rowOf=(g,i)=>groupRows(g).find(r=>r.i===i);
 function setNote(t){$('note').textContent=t}
+
+async function api(method,body){
+  const opt=method==='GET'?{}:{method:'POST',body:JSON.stringify(body)};
+  const url=method==='GET'?API_URL+'?action=state&_='+Date.now():API_URL;
+  const res=await fetch(url,opt);
+  if(!res.ok)throw{code:'http',status:res.status};
+  return res.json();
+}
 
 function ticket(state,r){
   const tk=$('ticket'),g=G[cur];
@@ -173,12 +182,11 @@ function stopSpin(){clearInterval(spinT);spinT=null}
 
 function render(){
   $('tabs').innerHTML=KEYS.map(k=>{const g=G[k],d=groupRows(k).length;
-    return `<button role="tab" data-k="${k}" aria-selected="${k===cur}">${g.t}<small>${g.slots} จาก ${g.names.length} คน · สุ่มแล้ว ${d}</small></button>`}).join('');
+    return `<button role="tab" data-k="${k}" aria-selected="${k===cur}">${g.t}<small>${g.slots} จาก ${g.names.length||'…'} คน · สุ่มแล้ว ${d}</small></button>`}).join('');
   const g=G[cur],gr=groupRows(cur),sel=$('who'),prev=sel.value;
   sel.innerHTML='<option value="">— เลือกชื่อของท่าน —</option>'+g.names.map((n,i)=>`<option value="${i}">${esc(n)}${rowOf(cur,i)?' · สุ่มแล้ว':''}</option>`).join('');
   if(prev!==''&&g.names[+prev])sel.value=prev;
   const filled=gr.filter(r=>r.duty).length;
-  // board
   const bySlot={};gr.forEach(r=>{if(r.duty)bySlot[r.slot]=r});
   let items=[];
   if(cur==='jit'){for(let d=0;d<8;d++){const a=[2*d,2*d+1].map(k=>bySlot[k]?esc(g.names[bySlot[k].i]):'<span class="wait">รอสุ่ม</span>');items.push(`<li><span class="d">Day ${d+1}</span><span class="n">${a.map(x=>`<span>${x}</span>`).join('')}</span></li>`)}}
@@ -186,23 +194,36 @@ function render(){
   $('board').innerHTML=items.join('');
   $('bH').textContent='ตารางเวร '+g.t;
   $('bM').textContent=cur==='jit'?`วันละ 2 คน คนละ 1 วัน · ได้เวรแล้ว ${filled}/16 ช่อง`:`2 คน คนละ 4 วันติดกัน · ได้เวรแล้ว ${filled}/2 ช่อง`;
-  // people
-  $('pM').textContent=`สุ่มแล้ว ${gr.length} จาก ${g.names.length} คน`+(gr.length===g.names.length?' · ครบแล้ว':'');
+  $('pM').textContent=`สุ่มแล้ว ${gr.length} จาก ${g.names.length} คน`+(g.names.length&&gr.length===g.names.length?' · ครบแล้ว':'');
   $('people').innerHTML=g.names.map((n,i)=>{const r=rowOf(cur,i);
     const tag=!r?'<span class="tag">ยังไม่สุ่ม</span>':isAuto(r)?`<span class="tag f">ได้เวร ${G[r.src].t} แล้ว</span>`:r.duty?`<span class="tag y">${esc(slotLabel(cur,r.slot))}</span>`:'<span class="tag f">ไม่ได้เวร</span>';
     return `<li><span>${esc(n)}</span>${tag}</li>`}).join('');
-  // controls
   const i=sel.value===''?-1:+sel.value,mine=i>=0?rowOf(cur,i):null;
-  $('go').disabled=busy||!db||!ready||!canWrite||i<0||!!mine;
+  $('go').disabled=busy||!ready||i<0||!!mine;
   $('go').textContent=mine?'สุ่มแล้ว':'กดสุ่ม';
   sel.disabled=busy;
-  $('admin').hidden=!admin;
+  $('admin').hidden=!isAdmin;
   $('reset').textContent=resetArm?'กดอีกครั้งเพื่อยืนยันการล้างผล '+g.t:'ล้างผลสุ่มของกลุ่มนี้';
   if(!busy){if(mine)ticket('show',mine);else ticket('idle')}
 }
 
+function applyState(s){
+  if(!s||!s.ok||!s.groups)throw{code:'error',message:s&&s.message};
+  for(const k of KEYS){const sg=s.groups[k];if(sg&&Array.isArray(sg.names)){G[k].names=sg.names.map(String);if(sg.title)G[k].t=String(sg.title);if(Number.isInteger(sg.slots))G[k].slots=sg.slots}}
+  OV={};G.pi.names.forEach((n,i)=>{const j=G.sup.names.indexOf(n);if(j>=0)OV[n]={pi:i,sup:j}});
+  rows=(s.draws||[]).filter(r=>r&&G[r.g]);
+}
+
+async function refresh(){
+  try{const s=await api('GET');applyState(s);
+    if(!ready){ready=true;let v='';try{v=localStorage.getItem('rti-who-'+cur)||''}catch(_){}if(v!==''&&G[cur].names[+v])$('who').value=v}
+    if($('note').dataset.k==='net'){setNote('');delete $('note').dataset.k}
+    if(!busy)render();
+  }catch(e){setNote('เชื่อมต่อฐานข้อมูลไม่ได้ กำลังลองใหม่…'+(e&&e.message?' ('+e.message+')':''));$('note').dataset.k='net'}
+}
+
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;cur=b.dataset.k;resetArm=false;$('conf').hidden=true;
-  try{history.replaceState(null,'','#'+cur)}catch(_){}
+  try{history.replaceState(null,'',location.pathname+location.search+'#'+cur)}catch(_){}
   let v='';try{v=localStorage.getItem('rti-who-'+cur)||''}catch(_){}
   $('who').innerHTML='';render();if(v!==''&&G[cur].names[+v]){$('who').value=v;render()}});
 $('who').addEventListener('change',()=>{$('conf').hidden=true;try{localStorage.setItem('rti-who-'+cur,$('who').value)}catch(_){}render()});
@@ -210,47 +231,17 @@ $('go').addEventListener('click',()=>{const i=+$('who').value;$('confTxt').textC
 $('no').addEventListener('click',()=>{$('conf').hidden=true});
 $('yes').addEventListener('click',()=>{$('conf').hidden=true;doDraw()});
 
-async function claim(g,idx){
-  const lock=db.doc('locks/all');let ok=false;
-  for(let a=0;a<25&&!ok;a++){const r=await lock.acquire({holder,ttlMs:5000});ok=!!(r&&r.acquired);if(!ok)await sleep(600+rnd()*700)}
-  if(!ok)throw{code:'busy'};
-  const snap=await db.collection('draws').get();
-  const rs=snap.docs.filter(d=>d.exists).map(d=>d.data()).filter(r=>G[r.g]&&Number.isInteger(r.i)&&r.i>=0&&r.i<G[r.g].names.length);
-  const has=(g2,i2)=>rs.some(r=>r.g===g2&&r.i===i2);
-  const mine=rs.find(r=>r.g===g&&r.i===idx);if(mine)return{doc:mine};
-  if(uid&&!admin){const o=rs.find(r=>r.g===g&&r.by===uid&&!r.auto);if(o)throw{code:'once',name:G[g].names[o.i]}}
-  const freeOf=g2=>{const t=new Set(rs.filter(r=>r.g===g2&&r.duty).map(r=>r.slot)),f=[];for(let k=0;k<G[g2].slots;k++)if(!t.has(k))f.push(k);return f};
-  const free=freeOf(g);let duty,contested=false;const o=other(g),t=twin(g,idx);
-  if(!o){const left=G[g].names.length-new Set(rs.filter(r=>r.g===g).map(r=>r.i)).size;duty=free.length>0&&rnd()*left<free.length}
-  else{
-    // a = ยังไม่สุ่มและไม่ซ้อนกลุ่ม, c = ชื่อซ้อนที่ยังไม่สุ่มทั้งสองกลุ่ม (ได้เวรได้กลุ่มเดียว)
-    const a={pi:0,sup:0};let c=0;
-    for(const g2 of ['pi','sup'])G[g2].names.forEach((_,i2)=>{if(has(g2,i2))return;const t2=twin(g2,i2);if(t2>=0&&!has(other(g2),t2)){if(g2==='pi')c++}else a[g2]++});
-    const F={pi:freeOf('pi').length,sup:freeOf('sup').length};
-    const feas=s=>s.F.pi<=s.a.pi+s.c&&s.F.sup<=s.a.sup+s.c&&s.F.pi+s.F.sup<=s.a.pi+s.a.sup+s.c;
-    contested=t>=0&&!has(o,t);
-    const sD={F:{...F},a:{...a},c},sN={F:{...F},a:{...a},c};
-    sD.F[g]--;if(contested)sD.c--;else sD.a[g]--;
-    if(contested){sN.c--;sN.a[o]++}else sN.a[g]--;
-    const okD=free.length>0&&feas(sD),okN=feas(sN),E=a[g]+c;
-    duty=okD&&!okN?true:!okD?false:rnd()*E<free.length;
-  }
-  const doc={g,i:idx,duty,slot:duty?free[Math.floor(rnd()*free.length)]:-1,by:uid||null,at:Date.now()};
-  await db.doc('draws/'+g+'-'+idx).set(doc);
-  let auto=null;
-  if(duty&&contested){auto={g:o,i:t,duty:false,slot:-1,auto:true,src:g,srcSlot:doc.slot,by:uid||null,at:Date.now()};await db.doc('draws/'+o+'-'+t).set(auto)}
-  return{doc,auto};
-}
 async function doDraw(){
-  const g=cur,idx=+$('who').value;if(busy||!db||!(idx>=0))return;
+  const g=cur,idx=+$('who').value;if(busy||!ready||!(idx>=0))return;
   busy=true;setNote('');render();startSpin(idx);
   const t0=Date.now();let res=null,err=null;
-  try{res=await claim(g,idx)}catch(e){err=e}
+  try{res=await api('POST',{action:'draw',g,i:idx,token});if(!res||!res.ok)err=res||{code:'error'}}catch(e){err=e}
   await sleep(Math.max(0,(reduce?600:2000)-(Date.now()-t0)));
   stopSpin();busy=false;
-  if(err){render();setNote(err.code==='busy'?'ขณะนี้มีผู้กดสุ่มพร้อมกันหลายคน กรุณากดใหม่อีกครั้ง':err.code==='once'?`บัญชีนี้สุ่มในกลุ่ม ${G[g].t} ไปแล้วในชื่อ ${err.name} หากผิดพลาดโปรดแจ้งผู้ดูแล`:err.code==='invalid_argument'?'บัญชีของท่านยังไม่มีสิทธิ์บันทึกผล (ต้องได้รับสิทธิ์ระดับ Contributor ขึ้นไป) กรุณาแจ้งผู้ดูแล':'เกิดข้อผิดพลาด ผลยังไม่ถูกบันทึก กรุณาลองใหม่อีกครั้ง');return}
+  if(err){render();setNote(err.code==='busy'?'ขณะนี้มีผู้กดสุ่มพร้อมกันหลายคน กรุณากดใหม่อีกครั้ง':err.code==='once'?`เครื่องนี้สุ่มในกลุ่ม ${G[g].t} ไปแล้วในชื่อ ${err.name||''} หากผิดพลาดโปรดแจ้งผู้ดูแล`:'เกิดข้อผิดพลาด ผลยังไม่ถูกบันทึก กรุณาลองใหม่อีกครั้ง');refresh();return}
   for(const d of [res.doc,res.auto])if(d&&!rows.some(r=>r.g===d.g&&r.i===d.i))rows=rows.concat([d]);
   render();ticket('new',res.doc);
+  refresh();
 }
 
 $('copy').addEventListener('click',async()=>{
@@ -261,28 +252,16 @@ $('copy').addEventListener('click',async()=>{
 });
 $('reset').addEventListener('click',async()=>{
   if(!resetArm){resetArm=true;render();return}
-  resetArm=false;const o=other(cur);
-  // ลบผลของกลุ่มนี้ (ยกเว้นรายการที่ถูกตัดสิทธิ์เพราะได้เวรอีกกลุ่ม) และรายการ "ไม่ต้องอยู่เวร" ในอีกกลุ่มที่เกิดจากกลุ่มนี้
-  const del=groupRows(cur).filter(r=>!isAuto(r)).concat(o?groupRows(o).filter(r=>isAuto(r)&&r.src===cur):[]);
-  try{for(const r of del)await db.doc('draws/'+r.g+'-'+r.i).delete();setNote('ล้างผลกลุ่ม '+G[cur].t+' แล้ว')}catch(e){setNote('ล้างผลไม่สำเร็จ ('+(e&&e.code||'error')+')')}
-  render();
+  resetArm=false;render();
+  try{const r=await api('POST',{action:'reset',g:cur,key:$('key').value});
+    setNote(r&&r.ok?'ล้างผลกลุ่ม '+G[cur].t+' แล้ว':r&&r.code==='key'?'รหัสผู้ดูแลไม่ถูกต้อง':'ล้างผลไม่สำเร็จ')}
+  catch(e){setNote('ล้างผลไม่สำเร็จ')}
+  refresh();
 });
 
 render();
-(async()=>{
-  try{const v=localStorage.getItem('rti-who-'+cur);if(v!==null&&G[cur].names[+v]){$('who').value=v;render()}}catch(_){}
-  if(!window.claude||!window.claude.use){setNote('เปิดหน้านี้ผ่านลิงก์ claude.ai เพื่อใช้งานการสุ่ม');return}
-  const timer=setTimeout(()=>{if(!ready)setNote('ยังเชื่อมต่อฐานข้อมูลไม่ได้ กรุณารอสักครู่')},10000);
-  db=await claude.use('db');const user=await claude.use('user');
-  if(!db){clearTimeout(timer);setNote('กรุณาเข้าสู่ระบบ claude.ai ก่อน จึงจะกดสุ่มได้');render();return}
-  if(user){try{uid=await user.id();admin=!!(await user.canEdit());const cw=await user.can('data.write');if(cw===false)canWrite=false}catch(_){}}
-  if(!canWrite)setNote('บัญชีของท่านดูผลได้อย่างเดียว ต้องได้รับสิทธิ์ระดับ Contributor ขึ้นไปจึงจะกดสุ่มได้');
-  db.collection('draws').onSnapshot(s=>{
-    rows=s.docs.filter(d=>d.exists).map(d=>d.data());
-    if(!s.metadata.fromCache&&!ready){ready=true;clearTimeout(timer);if($('note').textContent.startsWith('ยังเชื่อม'))setNote('')}
-    render();
-  },e=>{clearTimeout(timer);setNote('การเชื่อมต่อขัดข้อง ('+(e&&e.code)+') กรุณาเปิดหน้านี้ใหม่')});
-})();
+if(!/^https?:\/\//.test(API_URL)){setNote('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html')}
+else{setNote('กำลังโหลดรายชื่อ…');$('note').dataset.k='net';refresh();setInterval(()=>{if(!busy&&!document.hidden)refresh()},6000)}
 }
 </script>
 </body>
